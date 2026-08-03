@@ -18,7 +18,10 @@ def load_agent():
 
 
 st.title("AriseAI")
-st.caption("Ask about dharma, karma, moksha, or anything the Gita addresses. Every grounded answer is cited by chapter and verse.")
+st.caption(
+    "Ask a real question -- about pressure, failure, doing the right thing, whatever -- and get an "
+    "answer from the Gita in plain language, cited by chapter and verse."
+)
 
 if "messages" not in st.session_state:
     st.session_state.messages = []

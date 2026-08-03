@@ -10,11 +10,12 @@ st.markdown(
     """
     <div class='arise-card'>
     <h3>What this is</h3>
-    <p>AriseAI answers questions about the Bhagavad Gita using retrieval-augmented generation --
-    every grounded answer is backed by specific chapter:verse citations pulled from the actual
-    text, not the model's memory. It started as a single-shot RAG chain built for an NLP
-    coursework project, and has since been rebuilt as a small agent with a self-checking
-    retrieval loop.</p>
+    <p>AriseAI answers real questions -- about pressure, failure, doing the right thing, staying
+    motivated -- using what the Bhagavad Gita actually says, explained in plain modern language
+    instead of traditional spiritual phrasing. Every answer is backed by specific chapter:verse
+    citations pulled from the actual text, not the model's general knowledge. It started as a
+    single-shot RAG chain built for an NLP coursework project, and has since been rebuilt as a
+    small agent with a self-checking retrieval loop.</p>
     </div>
     """,
     unsafe_allow_html=True,
