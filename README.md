@@ -25,7 +25,10 @@ LLM backend is pluggable (`config.LLM_PROVIDER`): **Gemini** (`gemini-2.5-flash`
 
 | Path | Purpose |
 |---|---|
-| `app.py` | Streamlit UI |
+| `app.py` | Streamlit entrypoint -- page config, theme, navigation between pages |
+| `theme.py` | shared CSS + header component for both pages |
+| `views/home.py` | About page: what this is, how it works, latest eval results |
+| `views/chat.py` | the actual chat interface, wired to the agent |
 | `config.py` | provider switch, secrets resolution (`st.secrets` → env var) |
 | `agent/` | LangGraph state, prompts, nodes, graph wiring |
 | `retrieval.py` | FAISS retriever, direct chapter:verse lookup, embedding sanity check |
