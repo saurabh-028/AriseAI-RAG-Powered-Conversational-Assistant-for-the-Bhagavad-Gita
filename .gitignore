@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+*.egg-info/
+
+# Secrets
+.streamlit/secrets.toml
+.env
+
+# Heavy / non-runtime artifacts from the original coursework submission
+20043670_CA1.3_Saurabh_Shinde.zip
+Gita.pdf
+Presentation.pptx
+gita_updated.csv
+gita2_updated.csv
+extracted_files/
+
+# Eval run outputs (generated locally, not source)
+eval/results/*.csv
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/

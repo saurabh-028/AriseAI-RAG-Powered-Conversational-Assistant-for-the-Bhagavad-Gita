@@ -1,0 +1,46 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="System Architecture" id="arise-ai-architecture">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        
+        <!-- User Layer -->
+        <mxCell id="2" value="User Layer: Web Application UI (Streamlit)" style="rounded=1;fillColor=#16213e;fontColor=#ffffff;strokeColor=#9d4edd;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="300" y="50" width="300" height="60" as="geometry" />
+        </mxCell>
+        
+        <!-- Application Layer -->
+        <mxCell id="3" value="Application Layer: Backend (Python + LangChain)\n- Spell correction\n- Retriever (FAISS)\n- LLM (Gemma via Ollama)\n- Formatting" style="rounded=1;fillColor=#16213e;fontColor=#ffffff;strokeColor=#9d4edd;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="300" y="150" width="300" height="120" as="geometry" />
+        </mxCell>
+        
+        <!-- Vector Store -->
+        <mxCell id="4" value="FAISS Vector Store\n(Embeddings: MiniLM-L6-v2)\nChunk size: 1000" style="rounded=1;fillColor=#16213e;fontColor=#ffffff;strokeColor=#9d4edd;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="300" y="310" width="300" height="80" as="geometry" />
+        </mxCell>
+        
+        <!-- Data Sources -->
+        <mxCell id="5" value="Data Sources:\n- Kaggle Bhagavad Gita Dataset\n- Bhagavad Gita PDF (commentary)" style="rounded=1;fillColor=#16213e;fontColor=#ffffff;strokeColor=#9d4edd;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="300" y="410" width="300" height="100" as="geometry" />
+        </mxCell>
+        
+        <!-- Arrows -->
+        <mxCell id="6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#9d4edd;endArrow=block;endFill=1;" edge="1" parent="1" source="2" target="3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#9d4edd;endArrow=block;endFill=1;" edge="1" parent="1" source="3" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#9d4edd;endArrow=block;endFill=1;" edge="1" parent="1" source="4" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Accent header -->
+        <mxCell id="9" value="AriseAI — System Architecture" style="rounded=0;fillColor=#1a1a2e;fontColor=#ffffff;fontSize=14;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="220" y="10" width="420" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
