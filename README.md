@@ -69,12 +69,12 @@ python eval/run_eval.py  # needs a real GOOGLE_API_KEY (or Ollama) -- exercises 
 
 `eval/run_eval.py` reports retrieval hit-rate, citation validity rate, off-topic decline accuracy (all code-checked), plus faithfulness and relevance (Gemini-as-judge), and appends a timestamped CSV to `eval/results/`.
 
-## Deployment (Streamlit Community Cloud or Hugging Face Spaces)
+## Deployment
 
-Both read secrets differently, so `config.get_secret()` tries `st.secrets` first, then falls back to `os.environ` — the same repo deploys to either unmodified:
+`config.get_secret()` tries `st.secrets` first, then falls back to `os.environ`, so the same repo deploys unmodified across targets.
 
-- **Streamlit Community Cloud**: connect the repo, add `GOOGLE_API_KEY` in the app's *Secrets* dashboard panel.
-- **Hugging Face Spaces**: create a Streamlit Space from this repo, add `GOOGLE_API_KEY` as a *Repository secret*.
+- **Streamlit Community Cloud** (free, recommended): connect this repo at [share.streamlit.io](https://share.streamlit.io), add `GOOGLE_API_KEY` in the app's *Secrets* panel.
+- **Hugging Face Spaces**: as of this writing, HF only offers free CPU hardware for *static* (no Python backend) Spaces -- Docker and Gradio Spaces require a paid PRO subscription, even on `cpu-basic`. A `Dockerfile` is included here for that path if you have PRO (Streamlit was deprecated as a native Spaces SDK; deploy it via the Docker SDK with `sdk: docker` / `app_port: 8501` in the Space's README frontmatter).
 
 `requirements.txt` pins a CPU-only `torch` build to keep cold-start build times reasonable on free tiers.
 
