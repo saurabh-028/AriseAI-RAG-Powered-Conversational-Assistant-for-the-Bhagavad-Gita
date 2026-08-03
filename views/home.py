@@ -28,7 +28,7 @@ st.markdown(
     <ol>
     <li><b>Triage</b> -- corrects typos and checks the question is actually about the Gita before doing anything else.</li>
     <li><b>Retrieve</b> -- searches a FAISS index built one verse at a time, so every result maps to an exact citation.</li>
-    <li><b>Grade &amp; reformulate</b> -- checks whether what was retrieved is actually good enough; if not, rewrites the query and tries again (up to twice).</li>
+    <li><b>Grade</b> -- a cheap similarity-score check (no LLM call) on whether what was retrieved is actually good enough; if not, an LLM rewrites the query and tries again (up to twice).</li>
     <li><b>Generate</b> -- answers using only the retrieved passages, citing chapter:verse for every claim.</li>
     <li><b>Verify</b> -- throws out any citation that wasn't actually among the passages retrieved that turn.</li>
     </ol>

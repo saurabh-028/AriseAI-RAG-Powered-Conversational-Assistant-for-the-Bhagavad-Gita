@@ -16,12 +16,10 @@ DECLINE_TEMPLATE = (
     "that scope, so I'll leave it to a more general assistant."
 )
 
-GRADE_SYSTEM = """You are grading whether retrieved Bhagavad Gita passages are sufficient to answer a \
-user's question.
-Given the question and the retrieved passages (each labelled with its chapter:verse), decide:
-1. Whether the passages contain enough relevant material to give a grounded answer.
-2. If not, propose one reformulated search query (different phrasing/keywords, same underlying \
-question) that might retrieve better passages. Otherwise leave it null."""
+REFORMULATE_SYSTEM = """You are helping search a Bhagavad Gita verse database.
+The initial search for the question below returned only weak matches. Propose ONE alternative \
+search query -- different phrasing or keywords, same underlying question -- that might retrieve \
+more relevant verses."""
 
 GENERATE_SYSTEM = """You are AriseAI, a guide to the Bhagavad Gita's teachings.
 Answer the user's question using ONLY the retrieved passages below as your source of truth -- treat \

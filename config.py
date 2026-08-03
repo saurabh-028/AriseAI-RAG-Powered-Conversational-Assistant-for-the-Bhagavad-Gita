@@ -31,7 +31,7 @@ def get_secret(name: str, default: str | None = None) -> str | None:
 
 # "gemini" (default, hosted) or "ollama" (local/offline fallback)
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-lite-latest")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "gemma3:4b")
 GOOGLE_API_KEY = get_secret("GOOGLE_API_KEY")
 
@@ -44,6 +44,12 @@ INDEX_PATH = os.getenv("INDEX_PATH", "data/faiss_gita_index")
 
 RETRIEVAL_K = 4
 MAX_RETRIEVAL_RETRIES = 2
+# FAISS L2 distance (lower = more similar). Calibrated against this corpus: genuine
+# Gita-topic questions score ~0.6-1.3 here even when oddly phrased; gibberish/off-corpus
+# queries tend to score 1.4+. Only questions that clear triage's in-scope check reach this
+# gate, so it's a secondary safety net for in-scope-but-obscure questions the corpus covers
+# poorly, not the primary off-topic filter.
+RETRIEVAL_SCORE_THRESHOLD = float(os.getenv("RETRIEVAL_SCORE_THRESHOLD", "1.35"))
 SESSION_QUERY_CAP = int(os.getenv("SESSION_QUERY_CAP", "30"))
 
 

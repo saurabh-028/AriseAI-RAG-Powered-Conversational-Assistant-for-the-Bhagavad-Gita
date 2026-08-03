@@ -2,18 +2,27 @@
 
 Uses ScriptedChatModel/FakeRetriever so the whole agentic loop is exercised
 deterministically with no live LLM call and no API key required.
+
+Retrieval "sufficiency" is a code-only FAISS score threshold (see
+config.RETRIEVAL_SCORE_THRESHOLD), not an LLM judgment -- so these tests
+simulate weak vs. strong matches via the score returned by FakeRetriever,
+and only check that the ReformulateResult schema is invoked on the rare
+weak-match path.
 """
+import config
 from agent.graph import build_graph
-from agent.nodes import CitationOut, GenerateResult, GradeResult, TriageResult
+from agent.nodes import CitationOut, GenerateResult, ReformulateResult, TriageResult
 from retrieval import RetrievedDoc
 from tests.fakes import FakeRetriever, ScriptedChatModel
 
 DOC = RetrievedDoc(text="[2:47] some verse text", chapter=2, verse=47)
+GOOD_SCORE = config.RETRIEVAL_SCORE_THRESHOLD - 0.5
+BAD_SCORE = config.RETRIEVAL_SCORE_THRESHOLD + 0.5
 
 
 def test_off_scope_query_declines_without_retrieval():
     llm = ScriptedChatModel({TriageResult: [TriageResult(corrected_query="what's 2+2?", in_scope=False)]})
-    retriever = FakeRetriever([DOC])
+    retriever = FakeRetriever([[(DOC, GOOD_SCORE)]])
 
     app = build_graph(llm, retriever)
     result = app.invoke({"query": "what's 2+2?", "retry_count": 0})
@@ -23,38 +32,34 @@ def test_off_scope_query_declines_without_retrieval():
     assert result["verified_citations"] == []
 
 
-def test_sufficient_on_first_pass_generates_once():
+def test_sufficient_on_first_pass_generates_without_reformulating():
     llm = ScriptedChatModel(
         {
             TriageResult: [TriageResult(corrected_query="How to overcome fear?", in_scope=True)],
-            GradeResult: [GradeResult(sufficient=True)],
             GenerateResult: [
                 GenerateResult(answer="Act without attachment to results.", citations=[CitationOut(chapter=2, verse=47)])
             ],
         }
     )
-    retriever = FakeRetriever([DOC])
+    retriever = FakeRetriever([[(DOC, GOOD_SCORE)]])
 
     app = build_graph(llm, retriever)
     result = app.invoke({"query": "how to overcome fear", "retry_count": 0})
 
-    assert len(retriever.queries) == 1
+    assert len(retriever.queries) == 1  # no reformulate call needed -> no second retrieval
     assert result["confidence"] == "normal"
     assert result["verified_citations"] == [{"chapter": 2, "verse": 47}]
 
 
-def test_reformulation_retries_then_succeeds():
+def test_weak_match_reformulates_then_succeeds():
     llm = ScriptedChatModel(
         {
             TriageResult: [TriageResult(corrected_query="What about the mind?", in_scope=True)],
-            GradeResult: [
-                GradeResult(sufficient=False, reformulated_query="controlling the mind Bhagavad Gita"),
-                GradeResult(sufficient=True),
-            ],
+            ReformulateResult: [ReformulateResult(reformulated_query="controlling the mind Bhagavad Gita")],
             GenerateResult: [GenerateResult(answer="...", citations=[CitationOut(chapter=2, verse=47)])],
         }
     )
-    retriever = FakeRetriever([DOC])
+    retriever = FakeRetriever([[(DOC, BAD_SCORE)], [(DOC, GOOD_SCORE)]])
 
     app = build_graph(llm, retriever)
     result = app.invoke({"query": "what about the mind", "retry_count": 0})
@@ -68,14 +73,14 @@ def test_exhausted_retry_budget_produces_low_confidence_answer():
     llm = ScriptedChatModel(
         {
             TriageResult: [TriageResult(corrected_query="obscure question", in_scope=True)],
-            GradeResult: [
-                GradeResult(sufficient=False, reformulated_query="q2"),
-                GradeResult(sufficient=False, reformulated_query="q3"),
+            ReformulateResult: [
+                ReformulateResult(reformulated_query="q2"),
+                ReformulateResult(reformulated_query="q3"),
             ],
             GenerateResult: [GenerateResult(answer="best effort", citations=[])],
         }
     )
-    retriever = FakeRetriever([DOC])
+    retriever = FakeRetriever([[(DOC, BAD_SCORE)]])  # every attempt stays weak
 
     app = build_graph(llm, retriever)
     result = app.invoke({"query": "obscure question", "retry_count": 0})
@@ -89,7 +94,6 @@ def test_citation_not_in_retrieved_docs_is_stripped_end_to_end():
     llm = ScriptedChatModel(
         {
             TriageResult: [TriageResult(corrected_query="q", in_scope=True)],
-            GradeResult: [GradeResult(sufficient=True)],
             GenerateResult: [
                 GenerateResult(
                     answer="...",
@@ -98,7 +102,7 @@ def test_citation_not_in_retrieved_docs_is_stripped_end_to_end():
             ],
         }
     )
-    retriever = FakeRetriever([DOC])  # only 2:47 was actually retrieved
+    retriever = FakeRetriever([[(DOC, GOOD_SCORE)]])  # only 2:47 was actually retrieved
 
     app = build_graph(llm, retriever)
     result = app.invoke({"query": "q", "retry_count": 0})

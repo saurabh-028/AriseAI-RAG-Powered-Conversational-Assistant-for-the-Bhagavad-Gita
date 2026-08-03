@@ -14,6 +14,7 @@ class GitaAgentState(TypedDict, total=False):
     corrected_query: str
     in_scope: bool
     retrieved_docs: list[RetrievedDoc]
+    best_score: float
     retrieval_sufficient: bool
     reformulated_query: str | None
     retry_count: int

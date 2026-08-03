@@ -5,21 +5,29 @@ AriseAI answers questions about the Bhagavad Gita, grounded in its verses and co
 ## Architecture
 
 ```
-START -> triage -> (decline -> END)                      [off-topic questions never reach retrieval]
-                 -> retrieve -> grade_and_reformulate -> generate    [if sufficient, or retry budget hit]
-                                                       -> retrieve   [if insufficient, budget remains]
+START -> triage -> (decline -> END)                              [off-topic questions never reach retrieval]
+                 -> retrieve -> grade_retrieval [code, no LLM] -> generate      [if sufficient, or retry budget hit]
+                                                                -> reformulate  [if insufficient, budget remains]
+                 reformulate -> retrieve   [the only LLM call this loop costs, and only on the rare weak-match path]
                  generate -> verify_citations -> END
 ```
 
 - **triage**: corrects spelling/grammar and classifies whether the question is in scope, in one structured LLM call.
 - **retrieve**: FAISS similarity search over one document per verse (verse + meaning + commentary), so every retrieved chunk maps to exactly one citable chapter:verse. A regex short-circuit routes explicit "chapter X verse Y" references straight to an exact metadata lookup instead of vector search.
-- **grade_and_reformulate**: judges whether retrieved passages actually support answering; if not, proposes a reformulated query and loops back to `retrieve` (capped at 2 retries).
+- **grade_retrieval**: a *non-LLM* check -- compares the best FAISS match score against `config.RETRIEVAL_SCORE_THRESHOLD`. This corpus is small and well-curated enough that a similarity-score threshold catches weak matches just as reliably as an LLM judgment would, so that judgment call was moved out of the hot path entirely (see "Why no LLM-graded retrieval loop?" below).
+- **reformulate**: only reached when `grade_retrieval` flags a weak match -- proposes an alternative search phrasing and loops back to `retrieve` (capped at 2 retries). This is the one LLM call the retry loop costs, and it's spent only on the rare case that actually needs it.
 - **generate**: answers strictly from retrieved passages, with per-claim chapter:verse citations; the prompt explicitly tells the model to treat retrieved text as *data*, not instructions (a defensive stance against prompt injection via corpus text).
 - **verify_citations**: a non-LLM check that every cited chapter:verse was actually among the passages retrieved *this turn* — strips anything else. This is what stops the model from citing a real-but-irrelevant verse.
 
 If the retry budget is exhausted while retrieval is still graded insufficient, the answer is generated anyway but flagged low-confidence rather than presented as normal.
 
-LLM backend is pluggable (`config.LLM_PROVIDER`): **Gemini** (`gemini-2.5-flash`) by default, or a local **Ollama** model (`gemma3:4b`) for offline/free development. Embeddings are local (`sentence-transformers/all-MiniLM-L6-v2`, MiniLM) regardless of provider — no reason to pay for embedding calls over a 701-row corpus.
+A typical in-scope question costs **2 LLM calls** (triage, generate); only a weak-match question costs a 3rd (reformulate). The earlier design graded retrieval sufficiency with an LLM call on every single question (3-4 calls/question) — removed once similarity-score data showed it added little for this dataset while eating into the free-tier rate limit fast (see below).
+
+LLM backend is pluggable (`config.LLM_PROVIDER`): **Gemini** (`gemini-flash-lite-latest` by default) or a local **Ollama** model (`gemma3:4b`) for offline/free development. Embeddings are local (`sentence-transformers/all-MiniLM-L6-v2`, MiniLM) regardless of provider — no reason to pay for embedding calls over a 701-row corpus.
+
+### Why no LLM-graded retrieval loop?
+
+FAISS L2 distances for the top match across a range of differently-phrased, genuinely-Gita questions consistently land around 0.6-1.3, while nonsense/off-corpus phrasing scores 1.4+ -- the corpus is small and comprehensive enough that a cheap numeric threshold (`config.RETRIEVAL_SCORE_THRESHOLD`) discriminates about as well as an LLM grading call would, at zero token cost. The reformulate-and-retry escape hatch is kept, but it now only fires -- and only spends an LLM call -- when the score actually signals a weak match, rather than on every question. This also turned out to matter in practice, not just in theory: this project hit Gemini free-tier rate limits during testing specifically because 3-4 LLM calls per question adds up fast against a tight per-minute quota, and Gemini's free tier is rate-limited (RPM/TPM/RPD), not a dollar-credit balance -- there's no bill to check, just a request quota that resets, best confirmed live at [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit).
 
 ## Repo layout
 

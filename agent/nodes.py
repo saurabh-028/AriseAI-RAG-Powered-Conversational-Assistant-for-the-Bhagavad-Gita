@@ -21,9 +21,8 @@ class TriageResult(BaseModel):
     in_scope: bool
 
 
-class GradeResult(BaseModel):
-    sufficient: bool
-    reformulated_query: str | None = None
+class ReformulateResult(BaseModel):
+    reformulated_query: str
 
 
 class CitationOut(BaseModel):
@@ -42,7 +41,7 @@ def _format_docs(docs: list[RetrievedDoc]) -> str:
 
 def make_nodes(llm, retriever: GitaRetriever) -> dict:
     triage_llm = llm.with_structured_output(TriageResult)
-    grade_llm = llm.with_structured_output(GradeResult)
+    reformulate_llm = llm.with_structured_output(ReformulateResult)
     generate_llm = llm.with_structured_output(GenerateResult)
 
     def triage(state: GitaAgentState) -> dict:
@@ -61,25 +60,31 @@ def make_nodes(llm, retriever: GitaRetriever) -> dict:
 
     def retrieve(state: GitaAgentState) -> dict:
         query = state.get("reformulated_query") or state["corrected_query"]
-        docs = retriever.search(query, k=config.RETRIEVAL_K)
-        return {"retrieved_docs": docs, "reformulated_query": None}
+        results = retriever.search_with_score(query, k=config.RETRIEVAL_K)
+        docs = [doc for doc, _ in results]
+        best_score = min((score for _, score in results), default=float("inf"))
+        return {"retrieved_docs": docs, "best_score": best_score, "reformulated_query": None}
 
-    def grade_and_reformulate(state: GitaAgentState) -> dict:
-        context = _format_docs(state["retrieved_docs"])
-        result = grade_llm.invoke(
+    def grade_retrieval(state: GitaAgentState) -> dict:
+        """No LLM call: a FAISS score threshold does this cheaply and, for this corpus,
+        just as reliably (see config.RETRIEVAL_SCORE_THRESHOLD for the calibration)."""
+        sufficient = state.get("best_score", float("inf")) <= config.RETRIEVAL_SCORE_THRESHOLD
+        retry_count = state.get("retry_count", 0)
+        return {
+            "retrieval_sufficient": sufficient,
+            "retry_count": retry_count if sufficient else retry_count + 1,
+        }
+
+    def reformulate(state: GitaAgentState) -> dict:
+        """Only reached when grade_retrieval flags a weak match -- the one LLM call this
+        loop costs is spent exclusively on the rare case that actually needs it."""
+        result = reformulate_llm.invoke(
             [
-                ("system", prompts.GRADE_SYSTEM),
-                ("human", f"Question: {state['corrected_query']}\n\nRetrieved passages:\n{context}"),
+                ("system", prompts.REFORMULATE_SYSTEM),
+                ("human", state["corrected_query"]),
             ]
         )
-        retry_count = state.get("retry_count", 0)
-        update = {
-            "retrieval_sufficient": result.sufficient,
-            "retry_count": retry_count if result.sufficient else retry_count + 1,
-        }
-        if not result.sufficient and result.reformulated_query:
-            update["reformulated_query"] = result.reformulated_query
-        return update
+        return {"reformulated_query": result.reformulated_query}
 
     def generate(state: GitaAgentState) -> dict:
         context = _format_docs(state["retrieved_docs"])
@@ -114,7 +119,8 @@ def make_nodes(llm, retriever: GitaRetriever) -> dict:
         "triage": triage,
         "decline": decline,
         "retrieve": retrieve,
-        "grade_and_reformulate": grade_and_reformulate,
+        "grade_retrieval": grade_retrieval,
+        "reformulate": reformulate,
         "generate": generate,
         "verify_citations": verify_citations,
     }

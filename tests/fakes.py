@@ -26,10 +26,19 @@ class ScriptedChatModel:
 
 
 class FakeRetriever:
-    def __init__(self, docs: list[RetrievedDoc]):
-        self._docs = docs
+    """`responses` is a list of (doc, score) result-lists, one per successive call to
+    search_with_score -- once exhausted, the last entry keeps repeating. This lets a test
+    simulate e.g. a weak first retrieval followed by a good one after reformulation."""
+
+    def __init__(self, responses: list[list[tuple[RetrievedDoc, float]]]):
+        self._responses = list(responses)
         self.queries: list[str] = []
 
-    def search(self, query: str, k: int = 4) -> list[RetrievedDoc]:
+    def search_with_score(self, query: str, k: int = 4) -> list[tuple[RetrievedDoc, float]]:
         self.queries.append(query)
-        return self._docs
+        if len(self._responses) > 1:
+            return self._responses.pop(0)
+        return self._responses[0]
+
+    def search(self, query: str, k: int = 4) -> list[RetrievedDoc]:
+        return [doc for doc, _ in self.search_with_score(query, k)]

@@ -71,10 +71,18 @@ class GitaRetriever:
         return self._to_docs([doc]) if doc else []
 
     def search(self, query: str, k: int = config.RETRIEVAL_K) -> list[RetrievedDoc]:
+        return [doc for doc, _ in self.search_with_score(query, k)]
+
+    def search_with_score(self, query: str, k: int = config.RETRIEVAL_K) -> list[tuple[RetrievedDoc, float]]:
+        """Like `search`, but also returns each doc's FAISS L2 distance (lower = closer),
+        so callers can cheaply judge match quality without an LLM call."""
         direct = parse_chapter_verse(query)
         if direct:
             docs = self.direct_lookup(*direct)
             if docs:
-                return docs
-        results = self._vectorstore.similarity_search(query, k=k)
-        return self._to_docs(results)
+                return [(docs[0], 0.0)]  # exact chapter:verse match -- treat as a perfect score
+        results = self._vectorstore.similarity_search_with_score(query, k=k)
+        return [
+            (RetrievedDoc(text=d.page_content, chapter=d.metadata["chapter"], verse=d.metadata["verse"]), float(score))
+            for d, score in results
+        ]

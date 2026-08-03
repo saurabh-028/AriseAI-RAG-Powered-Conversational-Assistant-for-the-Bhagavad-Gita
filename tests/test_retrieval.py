@@ -38,6 +38,23 @@ def test_search_falls_back_to_similarity_search():
         assert len(d.text) > 0
 
 
+def test_search_with_score_direct_lookup_is_a_perfect_score():
+    retriever = GitaRetriever()
+    results = retriever.search_with_score("chapter 2 verse 47")
+    assert len(results) == 1
+    doc, score = results[0]
+    assert (doc.chapter, doc.verse) == (2, 47)
+    assert score == 0.0
+
+
+def test_search_with_score_similarity_search_returns_ascending_scores():
+    retriever = GitaRetriever()
+    results = retriever.search_with_score("How to overcome fear and uncertainty in life?", k=4)
+    scores = [score for _, score in results]
+    assert scores == sorted(scores)  # nearest match first
+    assert all(isinstance(s, float) for s in scores)
+
+
 def test_sanity_check_rejects_dimension_mismatch(monkeypatch):
     monkeypatch.setattr(config, "EMBED_DIM", 999)
     try:
