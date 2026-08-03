@@ -1,4 +1,3 @@
-import html
 import logging
 
 import streamlit as st
@@ -6,7 +5,6 @@ import streamlit as st
 import config
 from agent.graph import build_graph
 from retrieval import GitaRetriever
-from theme import render_header
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 log = logging.getLogger(__name__)
@@ -19,10 +17,11 @@ def load_agent():
     return build_graph(llm, retriever)
 
 
-render_header("Ask about dharma, karma, moksha, or anything the Gita addresses")
+st.title("AriseAI")
+st.caption("Ask about dharma, karma, moksha, or anything the Gita addresses. Every grounded answer is cited by chapter and verse.")
 
-if "chat_history" not in st.session_state:
-    st.session_state.chat_history = []
+if "messages" not in st.session_state:
+    st.session_state.messages = []
 if "query_count" not in st.session_state:
     st.session_state.query_count = 0
 
@@ -39,75 +38,59 @@ except Exception:
     )
     st.stop()
 
-if st.session_state.query_count >= config.SESSION_QUERY_CAP:
-    st.warning(
+
+def _render_extras(citations: list, confidence: str) -> None:
+    if citations:
+        st.caption(" ".join(f"`Gita {c['chapter']}:{c['verse']}`" for c in citations))
+    if confidence == "low":
+        st.caption(":orange[Best-effort answer -- retrieval wasn't strongly confident here.]")
+
+
+for msg in st.session_state.messages:
+    with st.chat_message(msg["role"]):
+        st.write(msg["content"])
+        _render_extras(msg.get("citations", []), msg.get("confidence", "normal"))
+
+cap_hit = st.session_state.query_count >= config.SESSION_QUERY_CAP
+if cap_hit:
+    st.info(
         f"You've reached this session's limit of {config.SESSION_QUERY_CAP} questions "
-        "(a shared free-tier demo key, not a personal billing safeguard). Refresh the page "
-        "to start a new session."
+        "(a shared free-tier demo key, not a personal quota). Refresh the page to start a new session."
     )
 
-user_input = st.text_input(
-    "Your question",
-    placeholder="Ask AriseAI your question... (typos will be corrected)",
-    key="user_query",
-    label_visibility="collapsed",
-)
+prompt = st.chat_input("Ask AriseAI a question...", disabled=cap_hit)
+if prompt:
+    st.session_state.messages.append({"role": "user", "content": prompt})
+    with st.chat_message("user"):
+        st.write(prompt)
 
-ask_disabled = st.session_state.query_count >= config.SESSION_QUERY_CAP
-if st.button("Ask", disabled=ask_disabled) and user_input.strip():
-    with st.spinner("Consulting the text..."):
-        try:
-            result = agent.invoke({"query": user_input, "retry_count": 0})
-            st.session_state.query_count += 1
-            st.session_state.chat_history.append(("You", user_input, [], "normal"))
-            st.session_state.chat_history.append(
-                (
-                    "AriseAI",
-                    result.get("answer", "Something went wrong producing an answer."),
-                    result.get("verified_citations", []),
-                    result.get("confidence", "normal"),
-                )
-            )
-        except Exception as e:
-            log.exception("Agent invocation failed")
-            message = str(e)
-            if "429" in message or "quota" in message.lower() or "rate" in message.lower():
-                friendly = (
-                    "This demo is running on a shared free-tier API key and just hit its rate "
-                    "limit. Please wait a bit and try again."
-                )
-            else:
-                friendly = "Something went wrong answering that. Please try again."
-            st.session_state.chat_history.append(("You", user_input, [], "normal"))
-            st.session_state.chat_history.append(("AriseAI", friendly, [], "normal"))
+    with st.chat_message("assistant"):
+        with st.spinner("Consulting the text..."):
+            try:
+                result = agent.invoke({"query": prompt, "retry_count": 0})
+                answer = result.get("answer", "Something went wrong producing an answer.")
+                citations = result.get("verified_citations", [])
+                confidence = result.get("confidence", "normal")
+                st.session_state.query_count += 1
+            except Exception as e:
+                log.exception("Agent invocation failed")
+                message = str(e)
+                if "429" in message or "quota" in message.lower() or "rate" in message.lower():
+                    answer = (
+                        "This demo is running on a shared free-tier API key and just hit its "
+                        "rate limit. Please wait a bit and try again."
+                    )
+                else:
+                    answer = "Something went wrong answering that. Please try again."
+                citations, confidence = [], "normal"
 
-if st.session_state.chat_history:
-    for speaker, message, citations, confidence in st.session_state.chat_history:
-        safe_message = html.escape(message).replace("\n", "<br>")
-        if speaker == "You":
-            st.markdown(
-                f"<div class='chat-bubble-user'><span class='speaker-label'>You</span><br>{safe_message}</div>",
-                unsafe_allow_html=True,
-            )
-        else:
-            css_class = "chat-bubble-bot low-confidence" if confidence == "low" else "chat-bubble-bot"
-            pills = "".join(
-                f"<span class='citation-pill'>Gita {c['chapter']}:{c['verse']}</span>" for c in citations
-            )
-            st.markdown(
-                f"<div class='{css_class}'><span class='speaker-label'>AriseAI</span><br>{safe_message}"
-                f"<div>{pills}</div></div>",
-                unsafe_allow_html=True,
-            )
+            st.write(answer)
+            _render_extras(citations, confidence)
 
-    col1, col2, col3 = st.columns([2, 1, 2])
-    with col2:
-        if st.button("Clear chat"):
-            st.session_state.chat_history = []
-            st.rerun()
-else:
-    st.markdown(
-        "<div class='arise-card'><p>Ask a question to begin -- every grounded answer shows "
-        "its chapter:verse citations below it.</p></div>",
-        unsafe_allow_html=True,
+    st.session_state.messages.append(
+        {"role": "assistant", "content": answer, "citations": citations, "confidence": confidence}
     )
+
+if st.session_state.messages and st.button("Clear chat"):
+    st.session_state.messages = []
+    st.rerun()

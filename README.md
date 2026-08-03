@@ -34,9 +34,10 @@ FAISS L2 distances for the top match across a range of differently-phrased, genu
 | Path | Purpose |
 |---|---|
 | `app.py` | Streamlit entrypoint -- page config, theme, navigation between pages |
-| `theme.py` | shared CSS + header component for both pages |
+| `.streamlit/config.toml` | Streamlit's own theme (colors/font) -- a plain, light, single-accent-color palette |
+| `theme.py` | the handful of small custom CSS classes plain Streamlit doesn't cover (info cards, chips) |
 | `views/home.py` | About page: what this is, how it works, latest eval results |
-| `views/chat.py` | the actual chat interface, wired to the agent |
+| `views/chat.py` | the chat interface -- built on Streamlit's native `st.chat_message`/`st.chat_input`, wired to the agent |
 | `config.py` | provider switch, secrets resolution (`st.secrets` → env var) |
 | `agent/` | LangGraph state, prompts, nodes, graph wiring |
 | `retrieval.py` | FAISS retriever, direct chapter:verse lookup, embedding sanity check |

@@ -3,9 +3,8 @@ import glob
 
 import streamlit as st
 
-from theme import render_header
-
-render_header("An agentic RAG assistant for the Bhagavad Gita")
+st.title("AriseAI")
+st.caption("An agentic RAG assistant for the Bhagavad Gita")
 
 st.markdown(
     """
@@ -81,7 +80,7 @@ if rows:
     cols[1].metric("Faithfulness", f"{faithful_rate:.0f}%" if faithful_rate is not None else "n/a")
     cols[2].metric("Avg relevance (1-5)", f"{avg_relevance:.1f}" if avg_relevance is not None else "n/a")
     cols[3].metric("Off-topic decline accuracy", f"{decline_acc:.0f}%" if decline_acc is not None else "n/a")
-    st.markdown(f"<p style='color:#9ca0c0;font-size:0.85rem;'>From {len(rows)}-question golden set, most recent run.</p></div>", unsafe_allow_html=True)
+    st.markdown(f"<p style='color:#6b7280;font-size:0.85rem;'>From {len(rows)}-question golden set, most recent run.</p></div>", unsafe_allow_html=True)
 else:
     st.markdown(
         """
