@@ -1,25 +1,30 @@
-# CPU-only torch build -- keeps install size/time sane on free-tier hosting
-# (Streamlit Community Cloud / Hugging Face Spaces have no GPU anyway).
-# Floor, not an exact pin: PyTorch's CPU wheel index prunes old versions for
-# newer Python releases, so an exact pin here can silently stop resolving on
-# whatever Python version the host uses (bit us once already with 2.8.0).
+# Floors, not exact pins, throughout this file: Streamlit Community Cloud's
+# Python version is out of our control (community reports say runtime.txt /
+# .python-version are currently unreliable there), and compiled-wheel packages
+# (torch, faiss-cpu, ...) get pruned from their indexes for older Python
+# versions over time. An exact pin that works today can silently stop
+# resolving later. Floors let pip pick whatever the host's Python actually
+# has a wheel for; the test suite (tests/) is what actually guards
+# compatibility as resolved versions drift.
+
+# CPU-only torch build -- keeps install size/time sane on free-tier hosting.
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch>=2.9.0
 
-langchain==1.3.14
-langchain-core==1.5.3
-langchain-community==0.4.2
-langchain-huggingface==1.2.2
-langchain-google-genai==4.3.2
-langchain-ollama==1.1.0
-langgraph==1.2.10
+langchain>=1.3.14
+langchain-core>=1.5.3
+langchain-community>=0.4.2
+langchain-huggingface>=1.2.2
+langchain-google-genai>=4.3.2
+langchain-ollama>=1.1.0
+langgraph>=1.2.10
 
-faiss-cpu==1.11.0.post1
-sentence-transformers==5.1.0
-transformers==4.55.0
-huggingface-hub==0.34.4
+faiss-cpu>=1.12.0
+sentence-transformers>=5.1.0
+transformers>=4.55.0
+huggingface-hub>=0.34.4
 
-pandas==2.3.1
-pydantic==2.13.4
-python-dotenv==1.1.1
-streamlit==1.48.0
+pandas>=2.3.1
+pydantic>=2.13.4
+python-dotenv>=1.1.1
+streamlit>=1.48.0
