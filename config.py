@@ -31,7 +31,7 @@ def get_secret(name: str, default: str | None = None) -> str | None:
 
 # "gemini" (default, hosted) or "ollama" (local/offline fallback)
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "gemma3:4b")
 GOOGLE_API_KEY = get_secret("GOOGLE_API_KEY")
 
